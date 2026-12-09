@@ -10,6 +10,7 @@ import credentials
 
 chat_states = {}
 gpt_services = {}
+quiz = {}
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
@@ -107,6 +108,17 @@ async def talk_buttons_query_handler(update: Update, context: ContextTypes.DEFAU
     await send_image(update, context, update.callback_query.data)
     await send_text(update, context, "Можеш почати діалог")
 
+async def quiz(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_states[update.effective_user.id] = "QUIZ"
+    quiz[update.effective_user.id] = 0
+    await send_image(update, context, "quiz")
+    await send_text(update, context, load_message("quiz"))
+    await send_text_buttons(update, context, "Оберіть тему:", {
+        "quiz_prog": "Програмування",
+        "quiz_math": "Математика",
+        "quiz_biology": "Біологія",
+    })
+
 chat_gpt = ChatGptService(credentials.ChatGPT_TOKEN)
 app = ApplicationBuilder().token(credentials.BOT_TOKEN).build()
 
@@ -115,6 +127,7 @@ app.add_handler(CommandHandler('start', start))
 app.add_handler(CommandHandler('random', random))
 app.add_handler(CommandHandler('gpt', gpt))
 app.add_handler(CommandHandler('talk', talk))
+app.add_handler(CommandHandler('quiz', quiz))
 
 app.add_handler(MessageHandler(filters.TEXT, plain_text_handler))
 
