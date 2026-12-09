@@ -10,7 +10,7 @@ import credentials
 
 chat_states = {}
 gpt_services = {}
-quiz = {}
+quiz_score = {}
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
@@ -110,7 +110,7 @@ async def talk_buttons_query_handler(update: Update, context: ContextTypes.DEFAU
 
 async def quiz(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_states[update.effective_user.id] = "QUIZ"
-    quiz[update.effective_user.id] = 0
+    quiz_score[update.effective_user.id] = 0
     await send_image(update, context, "quiz")
     await send_text(update, context, load_message("quiz"))
     await send_text_buttons(update, context, "Оберіть тему:", {
@@ -118,6 +118,18 @@ async def quiz(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "quiz_math": "Математика",
         "quiz_biology": "Біологія",
     })
+
+async def quiz_buttons_query_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    state = chat_states[update.effective_user.id]
+    if not update.callback_query:
+        return
+    if state != "QUIZ":
+        return
+    gpt_services[update.effective_user.id] = ChatGptService(credentials.ChatGPT_TOKEN)
+    gpt_services[update.effective_user.id].set_prompt(load_prompt("quiz"))
+    question = await gpt_services[update.effective_user.id].add_message(update.callback_query.data)
+    await send_text(update, context, question)
+
 
 chat_gpt = ChatGptService(credentials.ChatGPT_TOKEN)
 app = ApplicationBuilder().token(credentials.BOT_TOKEN).build()
@@ -134,5 +146,6 @@ app.add_handler(MessageHandler(filters.TEXT, plain_text_handler))
 # Зареєструвати обробник колбеку можна так:
 app.add_handler(CallbackQueryHandler(random_buttons_query_handler, pattern='^random_.*'))
 app.add_handler(CallbackQueryHandler(talk_buttons_query_handler, pattern='^talk_.*'))
+app.add_handler(CallbackQueryHandler(quiz_buttons_query_handler, pattern='^quiz_.*'))
 app.add_handler(CallbackQueryHandler(default_callback_handler))
 app.run_polling()
