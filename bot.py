@@ -78,6 +78,15 @@ async def plain_text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE)
         await send_text_buttons(update, context, response, {
             "talk_end": "Закінчити"
         })
+    elif chat_states[update.effective_user.id] == "QUIZ":
+        response = await gpt_services[update.effective_user.id].add_message(update.message.text)
+        if "Правильно" in response:
+            quiz_score[update.effective_user.id] += 1
+        await send_text_buttons(update, context,f"{response}\n\nПравильних відповідей: {quiz_score[update.effective_user.id]}", {
+            "quiz_more": "Ще питання",
+            "quiz_change": "Змінити тему",
+            "quiz_end": "Закінчити"
+         })
 
 async def talk(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_states[update.effective_user.id] = "TALK"
@@ -125,11 +134,24 @@ async def quiz_buttons_query_handler(update: Update, context: ContextTypes.DEFAU
         return
     if state != "QUIZ":
         return
+    if update.callback_query.data == "quiz_end":
+        await start(update, context)
+        return
+    if update.callback_query.data == "quiz_change":
+        await send_text_buttons(update, context, "Оберіть тему:", {
+            "quiz_prog": "Програмування",
+            "quiz_math": "Математика",
+            "quiz_biology": "Біологія",
+        })
+        return
+    if update.callback_query.data == "quiz_more":
+        question = await gpt_services[update.effective_user.id].add_message("quiz_more")
+        await send_text(update, context, question)
+        return
     gpt_services[update.effective_user.id] = ChatGptService(credentials.ChatGPT_TOKEN)
     gpt_services[update.effective_user.id].set_prompt(load_prompt("quiz"))
     question = await gpt_services[update.effective_user.id].add_message(update.callback_query.data)
     await send_text(update, context, question)
-
 
 chat_gpt = ChatGptService(credentials.ChatGPT_TOKEN)
 app = ApplicationBuilder().token(credentials.BOT_TOKEN).build()
