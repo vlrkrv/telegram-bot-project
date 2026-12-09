@@ -74,6 +74,19 @@ async def plain_text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE)
         response = await gpt_services[update.effective_user.id].add_message(update.message.text)
         await send_text(update, context, response)
 
+async def talk(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_states[update.effective_user.id] = "TALK"
+    await send_image(update, context, "talk")
+    await send_text(update, context, load_message("talk"))
+    await send_text_buttons(update, context, "Оберіть співрозмовника:", {
+        "talk_cobain": "Курт Кобейн",
+        "talk_hawking": "Стівен Гокінг",
+        "talk_nietzsche": "Фрідріх Ніцше",
+        "talk_queen": "Королева Єлизавета",
+        "talk_tolkien": "Джон Толкін",
+    })
+
+
 chat_gpt = ChatGptService(credentials.ChatGPT_TOKEN)
 app = ApplicationBuilder().token(credentials.BOT_TOKEN).build()
 
@@ -81,6 +94,7 @@ app = ApplicationBuilder().token(credentials.BOT_TOKEN).build()
 app.add_handler(CommandHandler('start', start))
 app.add_handler(CommandHandler('random', random))
 app.add_handler(CommandHandler('gpt', gpt))
+app.add_handler(CommandHandler('talk', talk))
 
 app.add_handler(MessageHandler(filters.TEXT, plain_text_handler))
 
