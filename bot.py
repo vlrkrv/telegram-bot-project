@@ -62,7 +62,6 @@ async def random_buttons_query_handler(update: Update, context: ContextTypes.DEF
         await random(update, context)
 
 #gpt mode
-
 async def gpt(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_states[update.effective_user.id] = "GPT"
     await send_image(update, context, "gpt")
@@ -73,6 +72,11 @@ async def plain_text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE)
     if chat_states[update.effective_user.id] == "GPT":
         response = await gpt_services[update.effective_user.id].add_message(update.message.text)
         await send_text(update, context, response)
+    elif chat_states[update.effective_user.id] == "TALK":
+        response = await gpt_services[update.effective_user.id].add_message(update.message.text)
+        await send_text_buttons(update, context, response, {
+            "talk_end": "Закінчити"
+        })
 
 async def talk(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_states[update.effective_user.id] = "TALK"
@@ -86,6 +90,22 @@ async def talk(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "talk_tolkien": "Джон Толкін",
     })
 
+async def talk_buttons_query_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+
+    state = chat_states[update.effective_user.id]
+
+    if not update.callback_query:
+        return
+    if state != "TALK":
+        return
+
+    if update.callback_query.data == "talk_end":
+        await start(update, context)
+        return
+    gpt_services[update.effective_user.id] = ChatGptService(credentials.ChatGPT_TOKEN)
+    gpt_services[update.effective_user.id].set_prompt(load_prompt(update.callback_query.data))
+    await send_image(update, context, "talk")
+    await send_text(update, context, "Можеш почати діалог")
 
 chat_gpt = ChatGptService(credentials.ChatGPT_TOKEN)
 app = ApplicationBuilder().token(credentials.BOT_TOKEN).build()
@@ -100,5 +120,6 @@ app.add_handler(MessageHandler(filters.TEXT, plain_text_handler))
 
 # Зареєструвати обробник колбеку можна так:
 app.add_handler(CallbackQueryHandler(random_buttons_query_handler, pattern='^random_.*'))
+app.add_handler(CallbackQueryHandler(talk_buttons_query_handler, pattern='^talk_.*'))
 app.add_handler(CallbackQueryHandler(default_callback_handler))
 app.run_polling()
