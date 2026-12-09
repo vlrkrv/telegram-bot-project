@@ -104,7 +104,7 @@ async def talk_buttons_query_handler(update: Update, context: ContextTypes.DEFAU
         return
     gpt_services[update.effective_user.id] = ChatGptService(credentials.ChatGPT_TOKEN)
     gpt_services[update.effective_user.id].set_prompt(load_prompt(update.callback_query.data))
-    await send_image(update, context, "talk")
+    await send_image(update, context, update.callback_query.data)
     await send_text(update, context, "Можеш почати діалог")
 
 chat_gpt = ChatGptService(credentials.ChatGPT_TOKEN)
