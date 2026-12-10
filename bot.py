@@ -11,6 +11,7 @@ import credentials
 chat_states = {}
 gpt_services = {}
 quiz_score = {}
+language = {}
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
@@ -25,10 +26,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         'random': 'Дізнатися випадковий цікавий факт 🧠',
         'gpt': 'Задати питання чату GPT 🤖',
         'talk': 'Поговорити з відомою особистістю 👤',
-        'quiz': 'Взяти участь у квізі ❓'
-        # Додати команду в меню можна так:
-        # 'command': 'button text'
-
+        'quiz': 'Взяти участь у квізі ❓',
+        'translate': 'Перекладач'
     })
 
 async def random(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -153,6 +152,17 @@ async def quiz_buttons_query_handler(update: Update, context: ContextTypes.DEFAU
     question = await gpt_services[update.effective_user.id].add_message(update.callback_query.data)
     await send_text(update, context, question)
 
+async def translate(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_states[update.effective_user.id] = "TRANSLATE"
+    await send_text_buttons(update, context, "Оберіть мову, на яку треба перекласти текст:", {
+        "translate_en": "Англійська",
+        "translate_uk": "Українська",
+        "translate_de": "Німецька",
+        "translate_pl": "Польська",
+    })
+    gpt_services[update.effective_user.id] = ChatGptService(credentials.ChatGPT_TOKEN)
+
+
 chat_gpt = ChatGptService(credentials.ChatGPT_TOKEN)
 app = ApplicationBuilder().token(credentials.BOT_TOKEN).build()
 
@@ -162,6 +172,7 @@ app.add_handler(CommandHandler('random', random))
 app.add_handler(CommandHandler('gpt', gpt))
 app.add_handler(CommandHandler('talk', talk))
 app.add_handler(CommandHandler('quiz', quiz))
+app.add_handler(CommandHandler('translate', translate))
 
 app.add_handler(MessageHandler(filters.TEXT, plain_text_handler))
 
