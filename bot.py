@@ -162,6 +162,33 @@ async def translate(update: Update, context: ContextTypes.DEFAULT_TYPE):
     })
     gpt_services[update.effective_user.id] = ChatGptService(credentials.ChatGPT_TOKEN)
 
+async def translate_buttons_query_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    state = chat_states[update.effective_user.id]
+    if not update.callback_query:
+        return
+    if state != "TRANSLATE":
+        return
+    if update.callback_query.data == "translate_end":
+        await start(update, context)
+        return
+    if update.callback_query.data == "translate_change":
+        await send_text_buttons(update, context, "Оберіть мову, на яку потрібно перекласти текст:", {
+            "translate_en": "Англійська",
+            "translate_uk": "Українська",
+            "translate_de": "Німецька",
+            "translate_pl": "Польська",
+        })
+        return
+
+    languages = {
+        "translate_en": "англійську",
+        "translate_uk": "українську",
+        "translate_de": "німецьку",
+        "translate_pl": "польську",
+    }
+    if update.callback_query.data in languages:
+        language[update.effective_user.id] = languages[update.callback_query.data]
+        await send_text(update, context,f"Обрано мову: {languages[update.callback_query.data]}. Надішли текст для перекладу:")
 
 chat_gpt = ChatGptService(credentials.ChatGPT_TOKEN)
 app = ApplicationBuilder().token(credentials.BOT_TOKEN).build()
@@ -180,5 +207,6 @@ app.add_handler(MessageHandler(filters.TEXT, plain_text_handler))
 app.add_handler(CallbackQueryHandler(random_buttons_query_handler, pattern='^random_.*'))
 app.add_handler(CallbackQueryHandler(talk_buttons_query_handler, pattern='^talk_.*'))
 app.add_handler(CallbackQueryHandler(quiz_buttons_query_handler, pattern='^quiz_.*'))
+app.add_handler(CallbackQueryHandler(translate_buttons_query_handler, pattern='^translate_.*'))
 app.add_handler(CallbackQueryHandler(default_callback_handler))
 app.run_polling()
