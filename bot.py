@@ -86,6 +86,24 @@ async def plain_text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE)
             "quiz_change": "Змінити тему",
             "quiz_end": "Закінчити"
          })
+    elif chat_states[update.effective_user.id] == "TRANSLATE":
+        if not language.get(update.effective_user.id):
+            await send_text_buttons(update, context, "Спочатку оберіть мову, на яку потрібно перекласти текст:", {
+                "translate_en": "Англійська",
+                "translate_uk": "Українська",
+                "translate_de": "Німецька",
+                "translate_pl": "Польська",
+            })
+            return
+
+        response = await gpt_services[update.effective_user.id].send_question(
+            f"Переклади текст на мову: {language.get(update.effective_user.id)}",
+            update.message.text
+        )
+        await send_text_buttons(update, context, response, {
+            "translate_change": "Змінити мову",
+            "translate_end": "Закінчити"
+        })
 
 async def talk(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_states[update.effective_user.id] = "TALK"
