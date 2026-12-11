@@ -12,6 +12,7 @@ chat_states = {}
 gpt_services = {}
 quiz_score = {}
 language = {}
+recommend_category = {}
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
@@ -27,7 +28,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         'gpt': 'Задати питання чату GPT 🤖',
         'talk': 'Поговорити з відомою особистістю 👤',
         'quiz': 'Взяти участь у квізі ❓',
-        'translate': 'Перекладач'
+        'translate': 'Перекладач',
+        'recommend': 'Рекомендації'
     })
 
 async def random(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -208,6 +210,15 @@ async def translate_buttons_query_handler(update: Update, context: ContextTypes.
         language[update.effective_user.id] = languages[update.callback_query.data]
         await send_text(update, context,f"Обрано мову: {languages[update.callback_query.data]}. Надішли текст для перекладу:")
 
+async def recommend(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_states[update.effective_user.id] = "RECOMMEND"
+    await send_text_buttons(update, context, "Оберіть категорію рекомендацій:", {
+        "recommend_movies": "Фільми",
+        "recommend_books": "Книги",
+        "recommend_music": "Музика"
+    })
+    gpt_services[update.effective_user.id] = ChatGptService(credentials.ChatGPT_TOKEN)
+
 chat_gpt = ChatGptService(credentials.ChatGPT_TOKEN)
 app = ApplicationBuilder().token(credentials.BOT_TOKEN).build()
 
@@ -218,6 +229,7 @@ app.add_handler(CommandHandler('gpt', gpt))
 app.add_handler(CommandHandler('talk', talk))
 app.add_handler(CommandHandler('quiz', quiz))
 app.add_handler(CommandHandler('translate', translate))
+app.add_handler(CommandHandler('recommend', recommend))
 
 app.add_handler(MessageHandler(filters.TEXT, plain_text_handler))
 
