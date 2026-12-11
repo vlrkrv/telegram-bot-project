@@ -13,6 +13,7 @@ gpt_services = {}
 quiz_score = {}
 language = {}
 recommend_category = {}
+recommend_dislike = {}
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
@@ -219,6 +220,25 @@ async def recommend(update: Update, context: ContextTypes.DEFAULT_TYPE):
     })
     gpt_services[update.effective_user.id] = ChatGptService(credentials.ChatGPT_TOKEN)
 
+async def recommend_buttons_query_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    state = chat_states.get(update.effective_user.id)
+    if not update.callback_query:
+        return
+    if state != "RECOMMEND":
+        return
+    if update.callback_query.data == "recommend_end":
+        await start(update, context)
+        return
+    categories = {
+        "recommend_movies": "фільми",
+        "recommend_books": "книги",
+        "recommend_music": "музика",
+    }
+    if update.callback_query.data in categories:
+        recommend_category[update.effective_user.id] = categories[update.callback_query.data]
+        recommend_dislike[update.effective_user.id] = []
+        await send_text(update, context, f"Обрано категорію: {categories[update.callback_query.data]}. Який жанр цікавить?")
+
 chat_gpt = ChatGptService(credentials.ChatGPT_TOKEN)
 app = ApplicationBuilder().token(credentials.BOT_TOKEN).build()
 
@@ -238,5 +258,6 @@ app.add_handler(CallbackQueryHandler(random_buttons_query_handler, pattern='^ran
 app.add_handler(CallbackQueryHandler(talk_buttons_query_handler, pattern='^talk_.*'))
 app.add_handler(CallbackQueryHandler(quiz_buttons_query_handler, pattern='^quiz_.*'))
 app.add_handler(CallbackQueryHandler(translate_buttons_query_handler, pattern='^translate_.*'))
+app.add_handler(CallbackQueryHandler(recommend_buttons_query_handler, pattern='^recommend_.*'))
 app.add_handler(CallbackQueryHandler(default_callback_handler))
 app.run_polling()
