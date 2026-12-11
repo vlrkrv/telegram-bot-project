@@ -16,6 +16,7 @@ recommend_category = {}
 recommend_dislike = {}
 recommend_genre = {}
 recommend_last = {}
+resume_data = {}
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
@@ -32,7 +33,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         'talk': 'Поговорити з відомою особистістю 👤',
         'quiz': 'Взяти участь у квізі ❓',
         'translate': 'Перекладач',
-        'recommend': 'Рекомендації'
+        'recommend': 'Рекомендації',
+        'resume': 'Допомога з резюме'
     })
 
 async def random(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -273,6 +275,12 @@ async def recommend_buttons_query_handler(update: Update, context: ContextTypes.
         recommend_dislike[update.effective_user.id] = []
         await send_text(update, context, f"Обрано категорію: {categories[update.callback_query.data]}. Який жанр цікавить?")
 
+async def resume(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_states[update.effective_user.id] = "RESUME"
+    resume_data[update.effective_user.id] = {}
+    gpt_services[update.effective_user.id] = ChatGptService(credentials.ChatGPT_TOKEN)
+    await send_text(update, context, "Напиши про свою освіту:")
+
 chat_gpt = ChatGptService(credentials.ChatGPT_TOKEN)
 app = ApplicationBuilder().token(credentials.BOT_TOKEN).build()
 
@@ -284,6 +292,7 @@ app.add_handler(CommandHandler('talk', talk))
 app.add_handler(CommandHandler('quiz', quiz))
 app.add_handler(CommandHandler('translate', translate))
 app.add_handler(CommandHandler('recommend', recommend))
+app.add_handler(CommandHandler('resume', resume))
 
 app.add_handler(MessageHandler(filters.TEXT, plain_text_handler))
 
