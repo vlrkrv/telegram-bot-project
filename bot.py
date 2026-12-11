@@ -14,6 +14,8 @@ quiz_score = {}
 language = {}
 recommend_category = {}
 recommend_dislike = {}
+recommend_genre = {}
+recommend_last = {}
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
@@ -106,6 +108,32 @@ async def plain_text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE)
         await send_text_buttons(update, context, response, {
             "translate_change": "Змінити мову",
             "translate_end": "Закінчити"
+        })
+
+    elif chat_states[update.effective_user.id] == "RECOMMEND":
+        if not recommend_category.get(update.effective_user.id):
+            await send_text_buttons(update, context, "Спочатку оберіть категорію рекомендацій:", {
+                "recommend_movies": "Фільми",
+                "recommend_books": "Книги",
+                "recommend_music": "Музика"
+            })
+            return
+
+        if update.message and update.message.text:
+            recommend_genre[update.effective_user.id] = update.message.text
+
+        genre = recommend_genre.get(update.effective_user.id)
+        disliked = recommend_dislike.get(update.effective_user.id, [])
+        disliked_text = f" Не пропонуй: {', '.join(disliked)}." if disliked else ""
+
+        response = await gpt_services[update.effective_user.id].send_question(
+            f"Запропонуй варіант у категорії '{recommend_category[update.effective_user.id]}' та жанрі '{genre}'.{disliked_text}", genre
+        )
+        recommend_last[update.effective_user.id] = response
+
+        await send_text_buttons(update, context, response, {
+            "recommend_dislike": "Не подобається",
+            "recommend_end": "Закінчити"
         })
 
 async def talk(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -229,6 +257,12 @@ async def recommend_buttons_query_handler(update: Update, context: ContextTypes.
     if update.callback_query.data == "recommend_end":
         await start(update, context)
         return
+    if update.callback_query.data == "recommend_dislike":
+        if recommend_last.get(update.effective_user.id):
+            recommend_dislike.setdefault(update.effective_user.id, []).append(recommend_last[update.effective_user.id])
+        await plain_text_handler(update, context)
+        return
+
     categories = {
         "recommend_movies": "фільми",
         "recommend_books": "книги",
