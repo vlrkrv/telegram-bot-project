@@ -138,6 +138,25 @@ async def plain_text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE)
             "recommend_end": "Закінчити"
         })
 
+    elif chat_states[update.effective_user.id] == "RESUME":
+        if "education" not in resume_data[update.effective_user.id]:
+            resume_data[update.effective_user.id]["education"] = update.message.text
+            await send_text(update, context, "Напиши інформацію про свій досвід роботи:")
+
+        elif "experience" not in resume_data[update.effective_user.id]:
+            resume_data[update.effective_user.id]["experience"] = update.message.text
+            await send_text(update, context, "Напиши свої навички:")
+
+        else:
+            resume_data[update.effective_user.id]["skills"] = update.message.text
+            response = await gpt_services[update.effective_user.id].add_message(
+                f"Освіта: {resume_data[update.effective_user.id]['education']}\n"
+                f"Досвід роботи: {resume_data[update.effective_user.id]['experience']}\n"
+                f"Навички: {resume_data[update.effective_user.id]['skills']}"
+            )
+            resume_data[update.effective_user.id] = {}
+            await send_text(update, context, response)
+
 async def talk(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_states[update.effective_user.id] = "TALK"
     await send_image(update, context, "talk")
@@ -279,6 +298,7 @@ async def resume(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_states[update.effective_user.id] = "RESUME"
     resume_data[update.effective_user.id] = {}
     gpt_services[update.effective_user.id] = ChatGptService(credentials.ChatGPT_TOKEN)
+    gpt_services[update.effective_user.id].set_prompt(load_prompt('resume'))
     await send_text(update, context, "Напиши про свою освіту:")
 
 chat_gpt = ChatGptService(credentials.ChatGPT_TOKEN)
